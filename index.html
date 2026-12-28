@@ -14,8 +14,10 @@
     background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px 18px;margin-bottom:16px}
   .topbar h1{margin:0;font-size:19px}
   .topbar .sub{margin:5px 0 0;font-size:12.5px;color:#6b7280}
-  .copy{display:inline-block;background:#1d4ed8;color:#fff;border:0;border-radius:8px;
-    padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .copy{display:inline-flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff;
+    border:0;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;
+    font-family:inherit;cursor:pointer;white-space:nowrap}
+  .copy:active{transform:scale(.97)}
 
   table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e5e7eb;
     border-radius:12px;overflow:hidden}
@@ -23,12 +25,21 @@
     padding:11px 12px;border-bottom:1px solid #e5e7eb}
   tbody td{padding:13px 12px;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:middle}
   tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fafbfd}
   td.id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;
     color:#1d4ed8;font-weight:600;white-space:nowrap}
   td.addr{font-weight:600}
   .num{text-align:center;width:46px;color:#9ca3af;font-size:12px}
-  .detail{display:inline-flex;align-items:center;justify-content:center;color:#c2410c;
-    text-decoration:none;font-size:18px;line-height:1;padding:4px 0}
+  .tel{color:#1d4ed8;text-decoration:none;font-weight:600;font-size:13px}
+  .copy{display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    background:#eef2ff;color:#1d4ed8;border:1px solid #c7d2fe;border-radius:6px;
+    padding:5px 9px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}
+  .copy:active{background:#dbeafe}
+  .mapbtn{display:inline-block;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;
+    border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600;text-decoration:none}
+  .mapbtn:hover{background:#dcfce7}
+  .detail{display:inline-flex;align-items:center;justify-content:center;
+    color:#c2410c;text-decoration:none;font-size:18px;line-height:1;padding:4px 0}
   .detail:hover{color:#9a3412;text-decoration:underline}
   tr.zebra td{background:#fbfcfd}
 
@@ -36,11 +47,16 @@
     padding:12px 14px;font-size:13px;color:#92400e;margin-top:16px}
   .note b{display:block;margin-bottom:3px;font-size:12px}
 
+  .foot{margin-top:24px;padding-top:16px;border-top:1px solid #e5e7eb;
+    font-size:12.5px;color:#6b7280;line-height:1.7}
+  .foot strong{color:#1a1a1a}
+
   @media (max-width:640px){
     .wrap{padding:14px 10px 44px}
     thead th{padding:9px 7px;font-size:11.5px}
     tbody td{padding:11px 7px;font-size:13.5px}
     .topbar{flex-direction:column;align-items:stretch}
+    .copy{align-self:flex-start}
   }
 </style>
 </head>
@@ -48,63 +64,103 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <h1>주리공인중개사</h1>
-      <p class="sub">주리공인중개사사무소 · 매물 7건</p>
+      <h1>주리부동산</h1>
+      <p class="sub">공인중개사사무소 · 매물 7건</p>
     </div>
-    <button class="copy" onclick="navigator.clipboard.writeText('010-8511-0065')">
-      전화 010-5874-5802
-    </button>
+    <button class="copy" id="copyTop" type="button">전화 010-8511-0065</button>
   </div>
 
   <table>
     <thead>
       <tr>
-        <th>위치</th><th>면적</th><th>가격</th><th>전기</th><th>호이스트</th><th></th>
+        <th>위치</th><th>면적</th><th>가격</th><th>전화</th><th>주소</th><th></th>
       </tr>
     </thead>
     <tbody id="tbody"></tbody>
   </table>
 
-  <div class="note">
-    <b>호이스트 5톤 2대</b>
-    본 매물은 호이스트 5톤 2대가 설치되어 있습니다.
+  <div class="foot">
+    <strong>주리 공인중개사사무소</strong><br>
+    등록번호 11530-1234-56789 · 대표자 오주리 · 010-5874-5802<br>
+    본 매물은 실제 중개 매물이며, 계약 체결 시 즉시 목록에서 삭제됩니다.
   </div>
 </div>
 
 <script>
 const LISTINGS = [
   { id:"01-101-1001", loc:"덕산읍 산수리 109", area:"302평", area2:"2,857평",
-    price:"보증금 7,000만 / 월 700만", power:"5kW", hoist:"없음" },
+    price:"보증금 7,000만 / 월 700만", phone:"010-8511-0065",
+    photos:["photos/01-101-1001/01.jpg","photos/01-101-1001/02.jpg"] },
   { id:"01-101-1002", loc:"대소면 오륜리 553-10", area:"309평", area2:"1,288평",
-    price:"보증금 6,000만 / 월 600만", power:"80kW", hoist:"없음" },
+    price:"보증금 6,000만 / 월 600만", phone:"010-8511-0065",
+    photos:["photos/01-101-1002/01.jpg","photos/01-101-1002/02.jpg"] },
   { id:"01-101-1003", loc:"이월면 신월리 1122", area:"327평", area2:"6,352평",
-    price:"보증금 6,000만 / 월 600만", power:"협의", hoist:"없음" },
+    price:"보증금 6,000만 / 월 600만", phone:"010-8511-0065",
+    photos:["photos/01-101-1003/01.jpg"] },
   { id:"01-101-1004", loc:"금왕읍 쌍봉리 93", area:"367평", area2:"934평",
-    price:"보증금 1억 / 월 750만", power:"400kW", hoist:"없음" },
+    price:"보증금 1억 / 월 750만", phone:"010-8511-0065",
+    photos:["photos/01-101-1004/01.jpg","photos/01-101-1004/02.jpg"] },
   { id:"01-101-1005", loc:"금왕읍 본대리 317-25", area:"368평", area2:"963평",
-    price:"보증금 8,000만 / 월 800만", power:"200kW", hoist:"호이스트 5톤 2대" },
+    price:"보증금 8,000만 / 월 800만", phone:"010-8511-0065",
+    photos:["photos/01-101-1005/01.jpg","photos/01-101-1005/02.jpg"] },
   { id:"01-101-1006", loc:"덕산읍 합목리 382-4", area:"399평", area2:"5,067평",
-    price:"보증금 7,200만 / 월 720만", power:"1,000kW", hoist:"없음" },
+    price:"보증금 7,200만 / 월 720만", phone:"010-8511-0065",
+    photos:["photos/01-101-1006/01.jpg","photos/01-101-1006/02.jpg"] },
   { id:"01-101-1007", loc:"삼성면 청용리 464-2", area:"434평", area2:"7,516평",
-    price:"보증금 1억 / 월 1,000만", power:"200kW", hoist:"없음" }
+    price:"보증금 1억 / 월 1,000만", phone:"010-8511-0065",
+    photos:["photos/01-101-1007/01.jpg"] }
 ];
 
-LISTINGS.forEach((r, i) => {
-  const tr = document.createElement("tr");
-  if (i % 2 === 1) tr.className = "zebra";
-  tr.innerHTML = `
-    <td class="id">${r.id}</td>
-    <td class="addr">${r.loc}</td>
-    <td>${r.area}<br><span style="color:#9ca3af;font-size:12px">토지 ${r.area2}</span></td>
-    <td>${r.price}</td>
-    <td>${r.power}</td>
-    <td>${r.hoist}</td>
-    <td class="num"></td>
-  `;
-  tr.querySelector("td:nth-child(7)").innerHTML =
-    `<a class="detail" href="detail.html?id=${r.id}" target="_blank" title="매물 상세 보기">보기</a>`;
-  tbody.appendChild(tr);
+/* 복사: 클립보드 실패 시 임시 textarea로 우회 */
+function copyText(txt){
+  if (navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(txt).catch(()=>fallback(txt));
+  } else fallback(txt);
+}
+function fallback(txt){
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+document.getElementById('tbody').addEventListener('click', function(e){
+  const b = e.target.closest('[data-copy]');
+  if (b){
+    const txt = b.getAttribute('data-copy');
+    copyText(txt);
+    b.textContent = '복사됨 ✓';
+    setTimeout(()=>{ b.textContent = '복사'; }, 1400);
+    return;
+  }
+  const top = e.target.closest('#copyTop');
+  if (top){ copyText('010-8511-0065'); top.textContent = '복사됨 ✓'; }
 });
+
+render();
+
+function render(){
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = LISTINGS.map(r => `
+    <tr>
+      <td class="id">${r.id}</td>
+      <td class="addr">${r.loc}</td>
+      <td>${r.area}<br><span style="color:#9ca3af;font-size:12px">토지 ${r.area2}</span></td>
+      <td>${r.price}</td>
+      <td>
+        <a class="tel" href="tel:${r.phone}">${r.phone}</a>
+        <button class="copy" type="button" data-copy="${r.phone}">복사</button>
+      </td>
+      <td>
+        <a class="mapbtn" href="https://map.naver.com/v5/search/${r.loc.replace(/\s+/g,'+')}" target="_blank" rel="noopener">네이버</a>
+        <a class="mapbtn" href="https://map.kakao.com/link/search/${r.loc.replace(/\s+/g,'+')}" target="_blank" rel="noopener">카카오</a>
+      </td>
+      <td><a class="detail" href="detail.html?id=${r.id}" target="_blank" rel="noopener">보기</a></td>
+    </tr>`).join('');
+}
 </script>
 </body>
 </html>
