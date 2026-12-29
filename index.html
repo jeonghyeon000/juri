@@ -1,64 +1,371 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>주리공인중개사 · 매물장</title>
-  <meta name="description" content="주리공인중개사가 소개하는 건물·토지 매물장" />
-  <link rel="stylesheet" href="./styles.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금왕읍 본대리 공장 매매·임대 | 주리부동산</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:#f5f6f8;
+  color:#222;
+  font-family:-apple-system,BlinkMacSystemFont,
+  "Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+
+.wrap {
+  max-width:850px;
+  margin:auto;
+  padding:20px 15px 50px;
+}
+
+.header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+}
+
+.logo {
+  font-size:19px;
+  font-weight:800;
+}
+
+.back {
+  color:#555;
+  text-decoration:none;
+  font-size:13px;
+}
+
+.card {
+  background:white;
+  border:1px solid #e5e7eb;
+  border-radius:15px;
+  overflow:hidden;
+  margin-bottom:15px;
+}
+
+.main {
+  padding:22px 20px;
+}
+
+.tag {
+  display:inline-block;
+  background:#eff6ff;
+  color:#1d4ed8;
+  padding:6px 10px;
+  border-radius:5px;
+  font-size:12px;
+  font-weight:700;
+  margin-bottom:12px;
+}
+
+h1 {
+  font-size:23px;
+  line-height:1.5;
+  margin:0 0 17px;
+}
+
+.pricebox {
+  background:#f8fafc;
+  border-radius:10px;
+  padding:17px;
+}
+
+.price-title {
+  font-size:12px;
+  color:#64748b;
+  margin-bottom:5px;
+}
+
+.sale {
+  font-size:26px;
+  font-weight:800;
+  color:#1d4ed8;
+  margin-bottom:15px;
+}
+
+.rent {
+  font-size:20px;
+  font-weight:800;
+  color:#15803d;
+}
+
+.vat {
+  font-size:12px;
+  color:#888;
+  margin-top:5px;
+}
+
+.section {
+  padding:20px;
+}
+
+.section-title {
+  font-size:17px;
+  font-weight:800;
+  margin:0 0 16px;
+}
+
+.info {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.info-item {
+  background:#f8fafc;
+  border-radius:9px;
+  padding:14px;
+}
+
+.info-label {
+  font-size:12px;
+  color:#777;
+  margin-bottom:7px;
+}
+
+.info-value {
+  font-size:16px;
+  font-weight:700;
+}
+
+.address {
+  font-size:15px;
+  line-height:1.8;
+}
+
+.photos {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.photos img {
+  width:100%;
+  aspect-ratio:4/3;
+  object-fit:cover;
+  border-radius:8px;
+  cursor:pointer;
+  background:#eee;
+}
+
+.photos img:only-child {
+  grid-column:1/-1;
+}
+
+.call {
+  display:block;
+  text-align:center;
+  background:#1d4ed8;
+  color:white;
+  text-decoration:none;
+  border-radius:10px;
+  padding:16px;
+  font-size:17px;
+  font-weight:800;
+}
+
+.map {
+  display:flex;
+  gap:10px;
+  margin-top:15px;
+}
+
+.map a {
+  flex:1;
+  text-align:center;
+  padding:12px;
+  border:1px solid #ddd;
+  border-radius:8px;
+  color:#333;
+  text-decoration:none;
+  font-size:13px;
+  font-weight:700;
+}
+
+.footer {
+  text-align:center;
+  color:#888;
+  font-size:12px;
+  line-height:1.8;
+  padding:20px 0;
+}
+
+.viewer {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.93);
+  z-index:100;
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+}
+
+.viewer img {
+  max-width:100%;
+  max-height:85vh;
+  object-fit:contain;
+}
+
+.viewer button {
+  position:absolute;
+  top:20px;
+  right:20px;
+  color:white;
+  background:none;
+  border:0;
+  font-size:32px;
+}
+
+@media(max-width:500px) {
+  .wrap { padding:14px 10px 35px; }
+  h1 { font-size:20px; }
+  .sale { font-size:24px; }
+  .rent { font-size:18px; }
+}
+</style>
 </head>
+
 <body>
-  <main class="page">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">주</div>
-        <div class="brand-text">
-          <p class="brand-name" id="brandName">주리공인중개사</p>
-          <p class="brand-phone" id="brandPhone">010-5874-5802</p>
-        </div>
+<div class="wrap">
+
+  <div class="header">
+    <div class="logo">주리부동산</div>
+    <a class="back" href="index.html">← 매물 목록</a>
+  </div>
+
+  <div class="card">
+    <div class="main">
+      <span class="tag">공장 매매 · 임대</span>
+
+      <h1>
+        충북 음성군 금왕읍<br>
+        본대리 317-25
+      </h1>
+
+      <div class="pricebox">
+        <div class="price-title">매매가</div>
+        <div class="sale">20억</div>
+
+        <div class="price-title">임대 조건</div>
+        <div class="rent">보증금 8,000만 / 월 800만</div>
+        <div class="vat">※ 부가세 별도</div>
       </div>
-      <button class="btn-copy" id="copyBtn" type="button">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
-        </svg>
-        번호 복사
-      </button>
-    </header>
+    </div>
+  </div>
 
-    <section class="hero">
-      <div>
-        <h1>매물 <span class="count" id="count">0건</span></h1>
-        <p class="hero-sub">건물·토지 매물을 한눈에 확인하고, 매물장 아이콘을 눌러 상세 정보를 확인하세요.</p>
+  <div class="card section">
+    <h2 class="section-title">매물 기본정보</h2>
+
+    <div class="info">
+      <div class="info-item">
+        <div class="info-label">대지면적</div>
+        <div class="info-value">963평</div>
       </div>
-      <div class="filters" role="group" aria-label="매물 종류 필터">
-        <button class="chip active" data-filter="all" type="button">전체</button>
-        <button class="chip" data-filter="building" type="button">건물</button>
-        <button class="chip" data-filter="land" type="button">토지</button>
+
+      <div class="info-item">
+        <div class="info-label">건축면적</div>
+        <div class="info-value">368평</div>
       </div>
-    </section>
 
-    <section class="board-scroll">
-      <div class="board">
-        <div class="board-head" aria-hidden="true">
-          <span>위치</span>
-          <span>면적</span>
-          <span>가격</span>
-          <span>전기·설비</span>
-          <span class="head-doc">매물장</span>
-        </div>
-        <div id="list"></div>
+      <div class="info-item">
+        <div class="info-label">호이스트</div>
+        <div class="info-value">5톤 / 2.8톤</div>
       </div>
-    </section>
 
-    <footer class="foot">
-      <span id="footBrand"></span>
-      <span id="footNote"></span>
-    </footer>
-  </main>
+      <div class="info-item">
+        <div class="info-label">층고</div>
+        <div class="info-value">9m</div>
+      </div>
+    </div>
+  </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="card section">
+    <h2 class="section-title">매물 사진</h2>
 
-  <script type="module" src="./app.js"></script>
+    <div class="photos" id="photos"></div>
+  </div>
+
+  <div class="card section">
+    <h2 class="section-title">위치 안내</h2>
+    <div class="address">
+      충청북도 음성군 금왕읍<br>
+      본대리 317-25
+    </div>
+
+    <div class="map">
+      <a id="naver" target="_blank">네이버 지도</a>
+      <a id="kakao" target="_blank">카카오 지도</a>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2 class="section-title">문의 및 상담</h2>
+    <p>주리 공인중개사사무소</p>
+    <a class="call" href="tel:01085110065">
+      ☎ 010-8511-0065 전화 상담
+    </a>
+  </div>
+
+  <div class="footer">
+    주리 공인중개사사무소<br>
+    매물번호 01-101-1005
+  </div>
+
+</div>
+
+<div class="viewer" id="viewer" onclick="closePhoto()">
+  <button type="button" aria-label="닫기">×</button>
+  <img id="bigPhoto" alt="매물 사진">
+</div>
+
+<script>
+const photoList = [
+  "01.jpeg",
+  "02.jpeg",
+  "03.jpeg",
+  "04.jpeg",
+  "05.jpeg",
+  "06.jpeg"
+];
+
+const folder = "photos/01-101-1005/";
+const photoBox = document.getElementById("photos");
+
+photoList.forEach(name => {
+  const img = document.createElement("img");
+  img.src = folder + name;
+  img.alt = "금왕읍 본대리 공장 사진";
+  img.loading = "lazy";
+
+  img.onerror = () => img.remove();
+
+  img.onclick = () => {
+    document.getElementById("bigPhoto").src = img.src;
+    document.getElementById("viewer").style.display = "flex";
+  };
+
+  photoBox.appendChild(img);
+});
+
+function closePhoto() {
+  document.getElementById("viewer").style.display = "none";
+}
+
+const address = "충북 음성군 금왕읍 본대리 317-25";
+
+document.getElementById("naver").href =
+  "https://map.naver.com/v5/search/" + encodeURIComponent(address);
+
+document.getElementById("kakao").href =
+  "https://map.kakao.com/link/search/" + encodeURIComponent(address);
+</script>
+
 </body>
 </html>
