@@ -14,7 +14,7 @@
         <div class="brand-mark" aria-hidden="true">주</div>
         <div class="brand-text">
           <p class="brand-name" id="brandName">주리공인중개사</p>
-          <p class="brand-phone"><span id="brandPhone">010-5874-5802</span></p>
+          <p class="brand-phone" id="brandPhone">010-5874-5802</p>
         </div>
       </div>
       <button class="btn-copy" id="copyBtn" type="button">
@@ -28,8 +28,8 @@
 
     <section class="hero">
       <div>
-        <h1>매물 <span class="count" id="count">7건</span></h1>
-        <p class="hero-sub">건물 · 토지 매물을 한눈에 확인하고, 마음에 드는 매물장에 문의하세요.</p>
+        <h1>매물 <span class="count" id="count">0건</span></h1>
+        <p class="hero-sub">건물·토지 매물을 한눈에 확인하고, 매물장 아이콘을 눌러 상세 정보를 확인하세요.</p>
       </div>
       <div class="filters" role="group" aria-label="매물 종류 필터">
         <button class="chip active" data-filter="all" type="button">전체</button>
@@ -44,8 +44,7 @@
           <span>위치</span>
           <span>면적</span>
           <span>가격</span>
-          <span>전기</span>
-          <span>호이스트</span>
+          <span>전기·설비</span>
           <span class="head-doc">매물장</span>
         </div>
         <div id="list"></div>
@@ -53,150 +52,13 @@
     </section>
 
     <footer class="foot">
-      <span id="footBrand">주리공인중개사 · 010-5874-5802</span>
-      <span id="footNote">매물 문의는 전화로 연락 주세요.</span>
+      <span id="footBrand"></span>
+      <span id="footNote"></span>
     </footer>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module">
-    import { broker, listings } from "./data.js";
-
-    const DOC_SVG = `
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-        <path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h2"/>
-      </svg>`;
-
-    const listEl = document.getElementById("list");
-    const countEl = document.getElementById("count");
-    const toastEl = document.getElementById("toast");
-    const copyBtn = document.getElementById("copyBtn");
-
-    const state = { filter: "all" };
-
-    const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    }[ch]));
-
-    const hoistHTML = (hoist, note) => {
-      if (note) return `<span class="hoist-highlight">${esc(note)}</span>`;
-      const tone = hoist === "협의" ? " warn" : "";
-      return `<span class="hoist${tone}">${esc(hoist)}</span>`;
-    };
-
-    const priceHTML = (label, value, maroon = false) => `
-      <span class="price-line">
-        <span class="price-label">${esc(label)}</span>
-        <b class="${maroon ? "maroon" : ""}">${esc(value)}</b>
-      </span>`;
-
-    function rowHTML(item) {
-      const docCell = `<div class="cell doc"><span class="doc-icon">${DOC_SVG}</span></div>`;
-
-      if (item.kind === "building") {
-        return `
-          <div class="row building" data-kind="building">
-            <div class="cell loc">
-              <span class="kind-dot"></span>
-              <span class="loc-text">${esc(item.address)}</span>
-            </div>
-            <div class="cell area">
-              <span class="area-main">${esc(item.area)}${esc(item.unit)}</span>
-              <span class="area-sub">건물</span>
-            </div>
-            <div class="cell price">
-              <div class="price-line"><span class="price-label">보증금</span><b>${esc(item.deposit)}</b></div>
-              <div class="price-line"><span class="price-label">월세</span><b>${esc(item.monthly)}</b></div>
-            </div>
-            <div class="cell kw">${esc(item.kw)}</div>
-            <div class="cell hoist">${hoistHTML(item.hoist, item.note)}</div>
-            ${docCell}
-          </div>`;
-      }
-
-      return `
-        <div class="row land" data-kind="land">
-          <div class="cell loc">
-            <span class="kind-dot"></span>
-            <span class="loc-text">${esc(item.address)}</span>
-            <span class="kind-badge">토지</span>
-          </div>
-          <div class="cell area">
-            <span class="area-main">${esc(item.area)}${esc(item.unit)}</span>
-            <span class="area-sub">토지</span>
-          </div>
-          <div class="cell price">${priceHTML(item.priceLabel, item.priceValue, item.maroon)}</div>
-          <div class="cell kw">${esc(item.kw)}</div>
-          <div class="cell hoist">${hoistHTML(item.hoist, "")}</div>
-          ${docCell}
-        </div>`;
-    }
-
-    function render() {
-      const rows = [];
-      for (const item of listings) {
-        const buildingRow = rowHTML(item.building);
-        const landRow = rowHTML(item.land);
-        if (state.filter === "all") rows.push(buildingRow, landRow);
-        else if (state.filter === "building") rows.push(buildingRow);
-        else rows.push(landRow);
-      }
-      listEl.innerHTML = rows.join("");
-      countEl.textContent = `${rows.length}건`;
-
-      document.querySelectorAll(".chip").forEach((chip) => {
-        chip.classList.toggle("active", chip.dataset.filter === state.filter);
-      });
-    }
-
-    let toastTimer = null;
-    const showToast = (message) => {
-      toastEl.textContent = message;
-      toastEl.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
-    };
-
-    async function copyPhone() {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(broker.phone);
-        } else {
-          const helper = document.createElement("textarea");
-          helper.value = broker.phone;
-          helper.setAttribute("readonly", "");
-          helper.style.position = "fixed";
-          helper.style.opacity = "0";
-          document.body.appendChild(helper);
-          helper.select();
-          document.execCommand("copy");
-          document.body.removeChild(helper);
-        }
-        showToast(`${broker.name} 전화번호가 복사되었습니다`);
-      } catch (error) {
-        showToast("복사에 실패했습니다. 번호를 직접 선택해 주세요.");
-      }
-    }
-
-    document.getElementById("brandName").textContent = broker.name;
-    document.getElementById("brandPhone").textContent = broker.phone;
-    document.getElementById("footBrand").textContent = `${broker.name} · ${broker.phone}`;
-    document.getElementById("footNote").textContent =
-      `매물 문의는 ${broker.name} ${broker.phone}로 연락 주세요.`;
-
-    copyBtn.addEventListener("click", copyPhone);
-
-    document.querySelectorAll(".chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        state.filter = chip.dataset.filter;
-        render();
-      });
-    });
-
-    render();
-  </script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
