@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매물 간편 등록</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f4;color:#182230;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{background:#142b4a;color:#fff;padding:18px;font-size:20px;font-weight:800;text-align:center}
+main{max-width:760px;margin:auto;padding:12px 12px 40px}
+section{background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:15px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #cbd3de;border-radius:9px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px;background:#e7edf4;color:#1f344f;cursor:pointer}
+button.main{background:#142b4a;color:#fff}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+#q{font-size:23px;font-weight:800;margin:4px 0}
+#mic{width:100%;margin:10px 0;background:#e3f4ea;color:#11663a;font-size:17px}
+#mic.on{background:#ffe6e4;color:#b42318}
+.sub{font-size:12px;color:#667085;margin:6px 0}
+#thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+canvas{width:100%;border:1px solid #cbd3de}
+</style>
+</head>
+<body>
+<header>매물 간편 등록</header>
+<main>
+<section>
+  <h2>1. 질문에 답하기</h2>
+  <div class="sub" id="step"></div>
+  <div id="q"></div>
+  <div class="sub" id="hint"></div>
+  <button id="mic">🎙️ 말하기</button>
+  <textarea id="answer" rows="3" placeholder="말하거나 직접 입력하세요"></textarea>
+  <div class="row"><button id="prev">이전</button><button id="next" class="main">확인하고 다음</button></div>
+  <label style="font-weight:400"><input type="checkbox" id="auto" checked style="width:auto"> 다음 질문에서 마이크 자동 켜기</label>
+  <div class="sub" id="status">모르는 항목은 비워 두고 다음을 누르세요.</div>
+</section>
+<section>
+  <h2>2. 사진 첨부</h2>
+  <input type="file" id="photo" accept="image/*" multiple>
+  <div class="sub">처음 3장이 매물장에 순서대로 들어갑니다(외부, 내부, 위성지도). 사진을 누르면 빠집니다.</div>
+  <div id="thumbs"></div>
+</section>
+<section>
+  <h2>3. 내용 확인, 오타 수정</h2>
+  <div id="fields"></div>
+</section>
+<section>
+  <h2>4. 고객용 매물장</h2>
+  <canvas id="sheet" width="1754" height="1240"></canvas>
+  <div class="row"><button id="img" class="main">사진으로 보내기</button><button id="pdf" class="main">PDF로 보내기</button></div>
+  <div class="row"><button id="copy">글자 내용 복사</button><button id="reset">새 매물 시작</button></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// [키, 항목명, 질문, 예시]
+const Q = [
+ ['address','소재지','소재지가 어디인가요?','충북 음성군 금왕읍 본대리 317-25'],
+ ['sale','매매가','매매가는 얼마인가요?','20억'],
+ ['rent','임대가','임대가는 얼마인가요? (보증금/월세)','8000에 800, 부가세 별도'],
+ ['land','대지','대지면적은요?','963평 (공부상 ㎡도 알면 함께)'],
+ ['building','건축물(연면적)','건축물 연면적과 층수는요?','368평, 지상 1층'],
+ ['detail','동별 내역','동별 내역이 있나요?','가동 공장 182평 1층 (동마다 줄 바꿈)'],
+ ['structure','주구조','주구조는요?','일반철골구조'],
+ ['power','전기','전기 용량은요?','최대 400kW'],
+ ['hoist','호이스트','호이스트는요?','5톤 / 2.8톤'],
+ ['height','층고','층고는요?','9미터'],
+ ['water','용수','용수는요?','상수도'],
+ ['zone','용도지역','용도지역은요?','계획관리지역'],
+ ['use','건축물 용도','건축물 용도는요?','공장'],
+ ['category','지목','지목은요?','공장용지'],
+ ['approved','사용승인','사용승인일은요?','2016.07.13'],
+ ['features','특징','특징을 하나씩 말해 주세요.','말할 때마다 한 줄씩 추가됩니다']
+];
+const store = {
+  get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const office = {office:'주리공인중개사사무소', phone:'010-5874-5802'};
+let data = store.get('listing'), idx = 0, photos = [];
+
+/* 음성 답변 다듬기 */
+function clean(key, s){
+  s = s.trim();
+  if(!['features','detail'].includes(key)) s = s.replace(/[.。]$/,'');
+  s = s.replace(/제곱\s*미터/g,'㎡').replace(/킬로\s*와트/g,'kW').replace(/미터/g,'m');
+  if(key==='address') s = s.replace(/(\d)\s*(다시|에)\s*(\d)/g,'$1-$3').replace(/번지$/,'');
+  if(key==='rent') s = s.replace(/(\d[\d,]*만?)\s*(에|다시|슬래시)\s*(\d)/,'$1/$3');
+  if(key==='approved') s = s.replace(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*/,(m,y,mo,d)=>`${y}.${mo.padStart(2,'0')}.${d.padStart(2,'0')}`);
+  return s;
+}
+/* 평만 있거나 ㎡만 있으면 환산해서 함께 표시 */
+function area(s=''){
+  if(/평/.test(s) && /㎡/.test(s)) return s;
+  return s.replace(/([\d,.]+)\s*(평|㎡)/,(m,n,u)=>{
+    const v = parseFloat(n.replace(/,/g,''));
+    return u==='평' ? `${m} (약 ${Math.round(v*3.305785)}㎡)` : `${m} (약 ${Math.round(v/3.305785)}평)`;
+  });
+}
+
+/* 질문 화면 */
+function show(){
+  const [k,name,question,ex] = Q[idx];
+  $('step').textContent = `${idx+1} / ${Q.length}  ${name}`;
+  $('q').textContent = question;
+  $('hint').textContent = '예: ' + ex;
+  $('answer').value = data[k] || '';
+}
+function save(key, value){
+  data[key] = value; store.set('listing',data);
+  const f = $('f_'+key); if(f && f.value!==value) f.value = value;
+  if(Q[idx][0]===key && $('answer').value!==value) $('answer').value = value;
+  draw();
+}
+$('answer').oninput = e => save(Q[idx][0], e.target.value);
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function stopMic(){
+  if(!rec) return;
+  rec.onresult = rec.onend = rec.onerror = null;
+  rec.abort(); rec = null;
+  $('mic').classList.remove('on'); $('mic').textContent = '🎙️ 말하기';
+}
+function startMic(){
+  stopMic();
+  if(!SR) return;
+  const key = Q[idx][0];
+  const before = ['features','detail'].includes(key) ? (data[key]||'') : '';
+  rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true;
+  rec.onresult = e => {
+    const said = Array.from(e.results).map(r=>r[0].transcript).join('');
+    save(key, (before ? before+'\n' : '') + clean(key,said));
+  };
+  rec.onerror = e => $('status').textContent = e.error==='not-allowed' ? '마이크 권한을 허용해 주세요.' : '잘 듣지 못했습니다. 말하기를 다시 눌러 주세요.';
+  rec.onend = stopMic;
+  try{
+    rec.start(); $('mic').classList.add('on'); $('mic').textContent = '듣는 중… (누르면 중지)';
+  }catch(e){ stopMic(); }
+}
+if(!SR){ $('mic').disabled = true; $('mic').textContent = '음성인식 미지원: 키보드 마이크를 이용하세요'; }
+$('mic').onclick = () => rec ? stopMic() : startMic();
+function go(step){
+  stopMic();
+  if(idx+step >= Q.length){ $('fields').scrollIntoView({behavior:'smooth'}); return; }
+  idx = Math.max(0, idx+step); show();
+  $('status').textContent = '모르는 항목은 비워 두고 다음을 누르세요.';
+  if(step>0 && $('auto').checked) startMic();
+}
+$('next').onclick = () => go(1);
+$('prev').onclick = () => go(-1);
+
+/* 확인 및 수정 칸 */
+Q.forEach(([k,name])=>{
+  const label = document.createElement('label'); label.textContent = name;
+  const multi = k==='features' || k==='detail';
+  const el = document.createElement(multi?'textarea':'input');
+  if(multi) el.rows = 4;
+  el.id = 'f_'+k; el.value = data[k]||'';
+  el.oninput = () => save(k, el.value);
+  $('fields').append(label, el);
+});
+/* 사진 */
+$('photo').onchange = e => {
+  Array.from(e.target.files).forEach(file=>{
+    const img = new Image();
+    img.onload = () => { photos.push(img); thumbs(); };
+    img.onerror = () => alert(file.name+' 사진을 열 수 없습니다. JPG나 PNG로 바꿔 주세요.');
+    img.src = URL.createObjectURL(file);
+  });
+  e.target.value = '';
+};
+function thumbs(){
+  $('thumbs').innerHTML = '';
+  photos.forEach((p,i)=>{
+    const t = new Image(); t.src = p.src; t.alt = '사진 '+(i+1);
+    t.onclick = () => { URL.revokeObjectURL(p.src); photos.splice(i,1); thumbs(); };
+    $('thumbs').append(t);
+  });
+  draw();
+}
+
+/* 한 장 매물장 그리기 (A4 가로) */
+const c = $('sheet').getContext('2d');
+function box(x,y,w,h,text='',o={}){
+  c.strokeStyle = '#222'; c.lineWidth = 2; c.strokeRect(x,y,w,h);
+  if(!text) return;
+  let size = o.size||32, lines;
+  for(;;size--){
+    c.font = `${o.bold===false?500:700} ${size}px "Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+    lines = [];
+    String(text).split('\n').forEach(p=>{
+      let line = '';
+      for(const ch of p){
+        if(c.measureText(line+ch).width > w-30 && line){ lines.push(line); line = ch; }
+        else line += ch;
+      }
+      lines.push(line);
+    });
+    if(lines.length*size*1.3 <= h-8 || size<=14) break;
+  }
+  c.fillStyle = o.color||'#111'; c.textBaseline = 'middle';
+  c.textAlign = o.center ? 'center' : 'left';
+  lines.forEach((l,i)=>c.fillText(l, o.center?x+w/2:x+15, y+h/2+(i-(lines.length-1)/2)*size*1.3, w-20));
+}
+function cover(img,x,y,w,h){
+  const s = Math.max(w/img.width, h/img.height), sw = w/s, sh = h/s;
+  c.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
+}
+function draw(){
+  const d = k => (data[k]||'').trim();
+  c.fillStyle = '#fff'; c.fillRect(0,0,1754,1240);
+  /* 세로선: 60, 280, 1150, 1694 / 표의 가로선: 좌우가 같은 행 높이 사용 */
+  box(60,60,220,100,'물건지',{center:true,size:44});
+  box(280,60,870,100,d('address'),{size:46});
+  box(1150,60,544,100,office.office+'\n'+office.phone,{center:true,size:34,color:'#d6246e'});
+  [[60,545],[605,545],[1150,544]].forEach(([x,w],i)=>{
+    box(x,160,w,540);
+    if(photos[i]) cover(photos[i],x+8,168,w-16,524);
+  });
+  const H = 480/9, rowY = n => 700+n*H;
+  const left = (row,span,name,text,o) => {
+    box(60,rowY(row),220,span*H,name,{center:true,size:32});
+    box(280,rowY(row),870,span*H,text,o);
+  };
+  left(0,1,'매매가',d('sale'),{size:36});
+  left(1,1,'임대가',d('rent'),{size:36});
+  left(2,1,'대  지',area(d('land')),{size:36,color:'#b42318'});
+  left(3,3,'건축물\n(연면적)',[area(d('building')),d('detail')].filter(Boolean).join('\n'),{size:32});
+  left(6,3,'특  징',d('features').split('\n').filter(Boolean).map(t=>'* '+t).join('\n'),{size:30,color:'#1d3f99'});
+  const right = [['주구조','structure'],['전  기','power'],['호이스트','hoist'],['층  고','height'],['용  수','water'],['용도지역','zone'],['건축물 용도','use'],['지  목','category'],['사용승인','approved']];
+  right.forEach(([name,k],i)=>{
+    box(1150,rowY(i),230,H,name,{center:true,size:30});
+    box(1380,rowY(i),314,H,d(k),{size:30});
+  });
+}
+
+/* 보내기 */
+const fileName = ext => '매물장_' + (data.address||'새매물').replace(/[\\/:*?"<>|]/g,'').trim() + '.' + ext;
+async function send(blob, name){
+  const file = new File([blob], name, {type:blob.type});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file]}); return; }
+    catch(e){ if(e.name==='AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 10000);
+  alert('파일을 저장했습니다. 카카오톡 등에서 첨부해 보내세요.');
+}
+const jpeg = () => $('sheet').toDataURL('image/jpeg',0.92);
+$('img').onclick = () => {
+  draw();
+  const bytes = Uint8Array.from(atob(jpeg().split(',')[1]), ch=>ch.charCodeAt(0));
+  send(new Blob([bytes],{type:'image/jpeg'}), fileName('jpg'));
+};
+$('pdf').onclick = () => {
+  if(!window.jspdf) return alert('PDF 도구를 불러오지 못했습니다. 인터넷 연결 후 새로고침해 주세요.');
+  draw();
+  const doc = new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  doc.addImage(jpeg(),'JPEG',0,0,297,210);
+  send(doc.output('blob'), fileName('pdf'));
+};
+$('copy').onclick = async () => {
+  const text = Q.filter(([k])=>data[k]).map(([k,name])=>`${name}: ${data[k]}`)
+    .concat([office.office,office.phone].filter(Boolean)).join('\n');
+  try{ await navigator.clipboard.writeText(text); alert('복사했습니다.'); }
+  catch(e){ prompt('길게 눌러 복사하세요.', text); }
+};
+$('reset').onclick = () => {
+  if(!confirm('입력한 내용과 사진을 모두 지울까요?')) return;
+  stopMic(); data = {}; store.set('listing',data);
+  Q.forEach(([k])=>$('f_'+k).value='');
+  photos.forEach(p=>URL.revokeObjectURL(p.src)); photos = [];
+  idx = 0; show(); thumbs(); scrollTo(0,0);
+};
+show(); draw();
+</script>
+</body>
+</html>
