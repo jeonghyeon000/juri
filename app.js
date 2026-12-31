@@ -1,6 +1,8 @@
 import { broker, sampleItems } from "./data.js";
 
 const STORAGE_KEY = "jungri-real-estate-v1";
+const CLEARED_KEY = "jungri-real-estate-v1-cleared";
+
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -22,9 +24,9 @@ const num = (v) => {
   return Number.isFinite(n) ? n : "";
 };
 
-const fmtDate = (ts) => (ts ? new Date(ts).toLocaleString("ko-KR") : "—");
-
 const pad = (n, len = 2) => String(n).padStart(len, "0");
+
+const fmtDate = (ts) => (ts ? new Date(ts).toLocaleString("ko-KR") : "—");
 
 /* ── 저장소 ─────────────────────────────── */
 
@@ -37,14 +39,16 @@ function save() {
 }
 
 function load() {
+  const cleared = localStorage.getItem(CLEARED_KEY);
+  const raw = localStorage.getItem(STORAGE_KEY);
+
+  if (cleared && raw === "[]") return [];
+
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
-    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed;
   } catch (e) {
-    /* 손상된 경우 샘플로 시작 */
+    /* 손상된 경우 아래 샘플로 대체 */
   }
   return JSON.parse(JSON.stringify(sampleItems));
 }
@@ -247,13 +251,12 @@ function renderList() {
 function renderSummary() {
   const total = state.items.length;
   const sale = state.items.filter((i) => i.salePrice).length;
-  const rent = total - sale;
   const last = state.items.reduce((m, i) => (i.createdAt > m ? i.createdAt : m), 0);
 
   $("stats").innerHTML = `
     <div class="stat"><dt>전체 매물</dt><dd>${total}건</dd></div>
     <div class="stat"><dt>매매</dt><dd>${sale}건</dd></div>
-    <div class="stat"><dt>임대</dt><dd>${rent}건</dd></div>
+    <div class="stat"><dt>임대</dt><dd>${total - sale}건</dd></div>
     <div class="stat"><dt>최근 등록</dt><dd>${last ? new Date(last).toLocaleDateString("ko-KR") : "—"}</dd></div>`;
 }
 
@@ -301,16 +304,7 @@ function readImage(file) {
 
 /* ── 폼 ─────────────────────────────────── */
 
-function resetForm() {
-  const form = $("entryForm");
-  form.reset();
-  $("f-id").value = nextId();
-  $("f-thumb").hidden = true;
-  $("f-thumb").removeAttribute("src");
-  $("f-id").disabled = false;
-}
-
-$("entryForm").addEventListener("submit", (event) => {
+$("entryForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const address = $("f-address").value.trim();
@@ -323,6 +317,8 @@ $("entryForm").addEventListener("submit", (event) => {
   const { building, land } = splitAddress(address);
   const taxText = $("f-tax").value.trim();
   const taxOn = $("f-tax-chk").checked;
+  const file = $("f-image").files[0];
+  const image = file ? await readImage(file) : "";
 
   const item = {
     id: nextId(),
@@ -338,7 +334,7 @@ $("entryForm").addEventListener("submit", (event) => {
     power: $("f-power").value.trim(),
     hoist: $("f-hoist").value.trim(),
     floorHeight: $("f-floor").value.trim(),
-    image: $("f-image").files[0] ? await readImage($("f-image").files[0]) : "",
+    image: image,
     createdAt: Date.now(),
   };
 
@@ -364,15 +360,17 @@ $("f-image").addEventListener("change", (event) => {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   const thumb = $("f-thumb");
-  if (thumb) {
-    thumb.src = "";
-    thumb.onload = () => {
-      thumb.src = readImage(file).then((src) => {
-        thumb.src = src;
-        thumb.hidden = !src;
-      });
-    };
-  }
+  if (!thumb) return;
+
+  const preview = readImage(file);
+  thumb.onload = () => { thumb.hidden = false; };
+  thumb.onerror = () => { thumb.hidden = true; };
+  thumb.src = preview;
+});
+
+$("btnAdd").addEventListener("click", () => {
+  $("view-listing").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => $("f-address").focus({ preventScroll: true }), 400);
 });
 
 /* ── 탭 ─────────────────────────────────── */
@@ -410,7 +408,7 @@ document.querySelectorAll(".chip[data-filter]").forEach((chip) => {
 
 /* ── 표 행 → 상세 패널 ──────────────────── */
 
-function toggleDetail(id, trigger) {
+function toggleDetail(id) {
   const items = [...state.items].sort(
     (a, b) => (b.landArea || 0) - (a.landArea || 0) || String(b.id).localeCompare(String(a.id))
   );
@@ -421,7 +419,7 @@ function toggleDetail(id, trigger) {
   state.selectedId = isOpen ? null : id;
 
   const detail = $("boardDetail");
-  const selectedEl = $("boardDetail .detail");
+  const selectedEl = detail.querySelector(".detail");
   const row = $("boardBody .row[data-id]");
   const docBtn = $("boardBody .row[data-id] .doc-btn");
 
@@ -430,7 +428,6 @@ function toggleDetail(id, trigger) {
     selectedEl.hidden = false;
   } else {
     detail.innerHTML = "";
-    selectedEl?.remove();
   }
 
   row?.classList.toggle("selected", state.selectedId === id);
@@ -451,8 +448,6 @@ $("boardBody").addEventListener("keydown", (event) => {
   event.preventDefault();
   toggleDetail(row.dataset.id);
 });
-
-/* ── 상세 / 리스트 행 클릭 → 상세 ───────── */
 
 $("boardDetail").addEventListener("click", (event) => {
   const del = event.target.closest("[data-del]");
@@ -553,6 +548,7 @@ $("btnClear").addEventListener("click", () => {
   state.items = [];
   state.selectedId = null;
   save();
+  localStorage.setItem(CLEARED_KEY, "1");
   renderAll();
   showToast("전체 삭제했습니다");
 });
@@ -562,6 +558,7 @@ $("btnReset").addEventListener("click", () => {
   state.items = JSON.parse(JSON.stringify(sampleItems));
   state.selectedId = null;
   save();
+  localStorage.removeItem(CLEARED_KEY);
   renderAll();
   showToast("샘플 데이터로 초기화했습니다");
 });
