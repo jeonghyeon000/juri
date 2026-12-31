@@ -204,9 +204,6 @@ h1, h2 { letter-spacing: -.02em; }
   .grid2 { grid-template-columns: 1fr; gap: 0; }
 }
 
-.input-group { display: flex; align-items: center; gap: 8px; }
-.input-group .input { flex: 1; }
-
 .input-suffix { display: flex; align-items: center; gap: 8px; }
 .input-suffix .input { flex: 1; }
 .input-suffix span { flex: none; font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -447,6 +444,7 @@ h1, h2 { letter-spacing: -.02em; }
 .list-count { font-size: 12.5px; font-weight: 700; color: var(--muted); }
 
 .list-row {
+  position: relative;
   display: grid;
   grid-template-columns: 2.4fr 1fr 1fr;
   gap: 12px;
@@ -460,6 +458,7 @@ h1, h2 { letter-spacing: -.02em; }
 .list-row:last-child { border-bottom: 0; }
 .list-row:hover { background: #f8fafc; }
 .list-row.is-selected { background: #ecfdf5; box-shadow: inset 3px 0 0 var(--green); }
+.list-row.is-new { background: #ecfdf5; }
 
 .list-addr { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .list-addr .loc-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 800; }
@@ -474,6 +473,17 @@ h1, h2 { letter-spacing: -.02em; }
   background: #f1f5f9;
 }
 
+.new-badge {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  color: #fff;
+  background: var(--green);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
 .list-rent { font-size: 12.5px; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
 .list-rent b { display: block; font-size: 14px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 .list-rent span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
@@ -481,12 +491,32 @@ h1, h2 { letter-spacing: -.02em; }
 .list-area { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.5; font-weight: 600; }
 .list-area b { display: block; font-size: 13.5px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 
+.list-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+}
+
+.act {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .16s ease;
+}
+.act:hover { border-color: #cbd5e1; color: var(--ink); }
+.act.del:hover { border-color: #fecaca; color: var(--danger); background: #fef2f2; }
+.act:focus-visible { outline: 2px solid rgba(15, 118, 110, .3); outline-offset: 1px; }
+
 @media (max-width: 620px) {
-  .list-row { grid-template-columns: 1fr auto; row-gap: 4px; padding: 14px 16px; }
-  .list-addr { grid-column: 1; }
-  .list-thumb { grid-row: 1; grid-column: 2; }
-  .list-rent { grid-column: 1 / -1; }
-  .list-area { grid-column: 1 / -1; text-align: left; }
+  .list-row { padding: 16px 56px 16px 16px; }
   .list-head { padding: 16px 16px 12px; }
 }
 
@@ -533,6 +563,7 @@ h1, h2 { letter-spacing: -.02em; }
 
 /* ── 매물 등록 폼 ───────────────────────── */
 .entry { margin-top: 18px; }
+.entry[hidden] { display: none; }
 
 .form-head { margin-bottom: 16px; }
 .form-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
@@ -553,8 +584,6 @@ h1, h2 { letter-spacing: -.02em; }
   .card { padding: 18px 16px; border-radius: 18px; }
   .board { min-width: 760px; border-radius: 18px; }
   .board-head, .row { padding: 14px 14px; gap: 10px; }
-  .list-head { padding: 16px 16px 12px; }
-  .list-row { padding: 14px 16px; }
   .toolbar .btn { min-width: 0; flex: 1 1 100%; }
   .detail { padding: 16px; }
 }
