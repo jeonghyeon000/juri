@@ -11,6 +11,8 @@ const state = {
   selectedId: null,
   search: "",
   filter: "all",
+  editingId: null,
+  justAddedId: null,
 };
 
 const DOC_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h2"/></svg>`;
@@ -64,90 +66,7 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
 }
 
-/* ── 매물장 (표) ────────────────────────── */
-
-function docBtn(id) {
-  return `<button class="doc-btn" type="button" data-doc="${esc(id)}"
-    aria-label="매물 상세 보기" aria-expanded="false">${DOC_SVG}</button>`;
-}
-
-function landRow(item) {
-  return `
-    <div class="row land" data-id="${esc(item.id)}">
-      <div class="cell loc">
-        <span class="kind-dot"></span>
-        <span class="loc-text">${esc(item.landAddress)}</span>
-        <span class="kind-badge">토지</span>
-      </div>
-      <div class="cell area">
-        <span class="area-main">${esc(item.landArea)}<span class="unit">평</span></span>
-        <span class="area-sub">대지</span>
-      </div>
-      <div class="cell price">
-        <div class="price-line"><span class="price-label">매매</span><b class="maroon">${esc(item.salePrice)}</b></div>
-      </div>
-      <div class="cell"><span class="kw">—</span></div>
-      <div class="cell"><span class="hoist">—</span></div>
-      <div class="cell">${docBtn(item.id)}</div>
-    </div>`;
-}
-
-function buildingRow(item) {
-  const price = `
-    <div class="price-line"><span class="price-label">보증금</span><b>${esc(item.deposit)}</b></div>
-    <div class="price-line"><span class="price-label">월세</span><b>${esc(item.monthly)}</b></div>`;
-  if (item.taxNote) {
-    price += `<div class="tax-note">${esc(item.taxNote)}</div>`;
-  }
-
-  const hoist = [];
-  if (item.hoist) hoist.push(`<div class="hoist">${esc(item.hoist)}</div>`);
-  if (item.floorHeight) hoist.push(`<div class="hoist-sub">층고 ${esc(item.floorHeight)}</div>`);
-
-  return `
-    <div class="row building" data-id="${esc(item.id)}">
-      <div class="cell loc">
-        <span class="kind-dot"></span>
-        <span class="loc-text">${esc(item.address)}</span>
-        <span class="kind-badge">건물</span>
-      </div>
-      <div class="cell area">
-        <span class="area-main">${esc(item.buildingArea)}<span class="unit">평</span></span>
-        <span class="area-sub">건축물</span>
-      </div>
-      <div class="cell price">${price}</div>
-      <div class="cell"><span class="kw">${esc(item.power)}</span></div>
-      <div class="cell">${hoist.join("")}</div>
-      <div class="cell">${docBtn(item.id)}</div>
-    </div>`;
-}
-
-function detailPanel(item) {
-  return `
-    <div class="detail" id="detail-${esc(item.id)}" hidden>
-      <div class="detail-head">
-        <span class="kind-badge">매물 상세</span>
-        <strong class="detail-title">${esc(item.address)}</strong>
-        ${item.image ? `<img class="detail-img" src="${esc(item.image)}" alt="매물 사진" />` : ""}
-      </div>
-      <dl class="detail-list">
-        <dt>매물번호</dt><dd>${esc(item.id)}</dd>
-        <dt>건축물 면적</dt><dd>${esc(item.buildingArea)}평</dd>
-        <dt>대지 면적</dt><dd>${esc(item.landArea)}평</dd>
-        <dt>매매가</dt><dd>${esc(item.salePrice)}</dd>
-        <dt>보증금</dt><dd>${esc(item.deposit)}</dd>
-        <dt>월세</dt><dd>${esc(item.monthly)}</dd>
-        <dt>세금 조건</dt><dd>${esc(item.taxNote)}</dd>
-        <dt>전기</dt><dd>${esc(item.power)}</dd>
-        <dt>호이스트</dt><dd>${esc(item.hoist)}</dd>
-        <dt>층고</dt><dd>${esc(item.floorHeight)}</dd>
-        <dt>등록일시</dt><dd>${esc(fmtDate(item.createdAt))}</dd>
-      </dl>
-      <div class="detail-actions">
-        <button class="btn danger" type="button" data-del="${esc(item.id)}">이 매물 삭제</button>
-      </div>
-    </div>`;
-}
+/* ── 공통 렌더 ──────────────────────────── */
 
 function renderBoard() {
   const body = $("boardBody");
@@ -179,26 +98,6 @@ function renderBoard() {
   });
 }
 
-/* ── 리스트 ─────────────────────────────── */
-
-function matchesSearch(item, q) {
-  if (!q) return true;
-  const hay = [
-    item.address,
-    item.landAddress,
-    item.salePrice,
-    item.deposit,
-    item.monthly,
-    item.landArea,
-    item.buildingArea,
-    item.hoist,
-    item.floorHeight,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
-}
-
 function renderList() {
   const q = state.search.trim().toLowerCase();
   let rows = state.items.filter((item) => {
@@ -228,25 +127,51 @@ function renderList() {
         .filter(Boolean)
         .join("");
 
+      const selected = item.id === state.selectedId;
+      const fresh = item.id === state.justAddedId;
+
       return `
-        <div class="list-row ${item.id === state.selectedId ? "is-selected" : ""}"
+        <div class="list-row ${selected ? "is-selected" : ""} ${fresh ? "is-new" : ""}"
              data-id="${esc(item.id)}" role="button" tabindex="0"
-             aria-pressed="${item.id === state.selectedId}">
+             aria-pressed="${selected}">
           <div class="list-addr">
             ${item.image ? `<img class="list-thumb" src="${esc(item.image)}" alt="" />` : ""}
             <span class="loc-text">${esc(item.address)}</span>
+            ${fresh ? '<span class="new-badge">NEW</span>' : ""}
           </div>
           <div class="list-rent">${rent || '<span>임대 조건 없음</span>'}</div>
           <div class="list-area">
             <b>대지 ${esc(item.landArea)}평</b>
             건축 ${esc(item.buildingArea)}평
           </div>
+          <div class="list-actions">
+            <button class="act edit" type="button" data-act="edit" data-id="${esc(item.id)}"
+              aria-label="매물 ${esc(item.address)} 수정">수정</button>
+            <button class="act del" type="button" data-act="del" data-id="${esc(item.id)}"
+              aria-label="매물 ${esc(item.address)} 삭제">삭제</button>
+          </div>
         </div>`;
     })
     .join("");
 }
 
-/* ── 요약 ──────────────────────────────── */
+function matchesSearch(item, q) {
+  if (!q) return true;
+  const hay = [
+    item.address,
+    item.landAddress,
+    item.salePrice,
+    item.deposit,
+    item.monthly,
+    item.landArea,
+    item.buildingArea,
+    item.hoist,
+    item.floorHeight,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return hay.includes(q);
+}
 
 function renderSummary() {
   const total = state.items.length;
@@ -260,12 +185,25 @@ function renderSummary() {
     <div class="stat"><dt>최근 등록</dt><dd>${last ? new Date(last).toLocaleDateString("ko-KR") : "—"}</dd></div>`;
 }
 
-/* ── 전체 렌더 ──────────────────────────── */
-
 function renderAll() {
   renderBoard();
   renderList();
   renderSummary();
+}
+
+/* ── 보기 전환 ──────────────────────────── */
+
+function showView(name) {
+  state.view = name;
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = t.dataset.view === name;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", String(on));
+  });
+  document.querySelectorAll(".view").forEach((v) => {
+    v.hidden = v.id !== `view-${name}`;
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ── 매물번호 ───────────────────────────── */
@@ -304,6 +242,16 @@ function readImage(file) {
 
 /* ── 폼 ─────────────────────────────────── */
 
+function resetForm() {
+  const form = $("entryForm");
+  form.reset();
+  $("f-id").value = nextId();
+  $("f-thumb").hidden = true;
+  $("f-thumb").removeAttribute("src");
+  state.editingId = null;
+  form.hidden = true;
+}
+
 $("entryForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -320,8 +268,7 @@ $("entryForm").addEventListener("submit", async (event) => {
   const file = $("f-image").files[0];
   const image = file ? await readImage(file) : "";
 
-  const item = {
-    id: nextId(),
+  const payload = {
     address: building,
     landAddress: land,
     salePrice: $("f-sale").value.trim(),
@@ -338,22 +285,28 @@ $("entryForm").addEventListener("submit", async (event) => {
     createdAt: Date.now(),
   };
 
-  state.items.unshift(item);
-  state.selectedId = item.id;
+  const wasEditing = Boolean(state.editingId);
+
+  if (wasEditing) {
+    const idx = state.items.findIndex((i) => i.id === state.editingId);
+    if (idx >= 0) {
+      state.items[idx] = { ...state.items[idx], ...payload };
+      showToast(`매물 ${payload.id} 수정 완료`);
+    }
+  } else {
+    const item = { id: nextId(), ...payload };
+    state.items.unshift(item);
+    showToast(`매물 ${item.id} 등록 완료`);
+  }
+
+  state.editingId = null;
+  state.justAddedId = wasEditing ? null : state.items[0].id;
+  state.selectedId = state.items[0].id;
+
   save();
   renderAll();
   resetForm();
-
-  showToast(`매물 ${item.id} 등록 완료`);
-  $("view-listing").scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
-$("entryForm").addEventListener("reset", () => {
-  setTimeout(() => {
-    $("f-id").value = nextId();
-    $("f-thumb").hidden = true;
-    $("f-thumb").removeAttribute("src");
-  }, 0);
+  showView("list");
 });
 
 $("f-image").addEventListener("change", (event) => {
@@ -368,25 +321,78 @@ $("f-image").addEventListener("change", (event) => {
   thumb.src = preview;
 });
 
+/* ── 등록 / 수정 폼 열기 ─────────────────── */
+
 $("btnAdd").addEventListener("click", () => {
+  if (state.editingId) {
+    state.editingId = null;
+    resetForm();
+  }
   $("view-listing").scrollIntoView({ behavior: "smooth", block: "start" });
   setTimeout(() => $("f-address").focus({ preventScroll: true }), 400);
 });
 
+$("btnSubmit").addEventListener("click", () => {
+  $("btnSubmit").textContent = state.editingId ? "수정 저장" : "등록";
+});
+
+function openEditForm(id) {
+  const item = state.items.find((i) => i.id === id);
+  if (!item) return;
+
+  state.editingId = id;
+  state.justAddedId = null;
+
+  $("f-address").value = item.address || "";
+  $("f-sale").value = item.salePrice || "";
+  $("f-power").value = item.power || "";
+  $("f-deposit").value = item.deposit || "";
+  $("f-monthly").value = item.monthly || "";
+  $("f-landArea").value = item.landArea || "";
+  $("f-bldArea").value = item.buildingArea || "";
+  $("f-tax-chk").checked = /부가세|세금/.test(item.taxNote || "");
+  $("f-tax").value = item.taxNote || "";
+  $("f-hoist").value = item.hoist || "";
+  $("f-floor").value = item.floorHeight || "";
+
+  const file = $("f-image").files[0];
+  if (file) $("f-image").files = "";
+  $("f-thumb").hidden = true;
+  $("f-thumb").removeAttribute("src");
+
+  $("view-listing").hidden = false;
+  $("entryForm").hidden = false;
+  $("btnSubmit").textContent = "수정 저장";
+
+  $("view-listing").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => $("f-address").focus({ preventScroll: true }), 400);
+}
+
+/* ── 삭제 ───────────────────────────────── */
+
+function deleteItem(id) {
+  const item = state.items.find((i) => i.id === id);
+  if (!item) return;
+  const label = item.address || "이 매물";
+
+  if (!confirm(`“${label}” 매물을 삭제할까요?`)) return;
+
+  state.items = state.items.filter((i) => i.id !== id);
+  if (state.selectedId === id) state.selectedId = null;
+  if (state.editingId === id) {
+    state.editingId = null;
+    resetForm();
+  }
+
+  save();
+  renderAll();
+  showToast("매물을 삭제했습니다");
+}
+
 /* ── 탭 ─────────────────────────────────── */
 
 document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    state.view = tab.dataset.view;
-    document.querySelectorAll(".tab").forEach((t) => {
-      const on = t === tab;
-      t.classList.toggle("active", on);
-      t.setAttribute("aria-selected", String(on));
-    });
-    document.querySelectorAll(".view").forEach((v) => {
-      v.hidden = v.id !== `view-${state.view}`;
-    });
-  });
+  tab.addEventListener("click", () => showView(tab.dataset.view));
 });
 
 /* ── 목록 검색 / 필터 ───────────────────── */
@@ -460,14 +466,24 @@ $("boardDetail").addEventListener("click", (event) => {
   showToast("매물을 삭제했습니다");
 });
 
+/* ── 리스트 행 ──────────────────────────── */
+
 function selectRow(id) {
   state.selectedId = id;
+  state.justAddedId = null;
   renderBoard();
   renderList();
-  $("view-listing").scrollIntoView({ behavior: "smooth", block: "start" });
+  showView("listing");
 }
 
 $("listBody").addEventListener("click", (event) => {
+  const actBtn = event.target.closest("[data-act]");
+  if (actBtn) {
+    if (actBtn.dataset.act === "edit") openEditForm(actBtn.dataset.id);
+    else if (actBtn.dataset.act === "del") deleteItem(actBtn.dataset.id);
+    return;
+  }
+
   const row = event.target.closest(".list-row");
   if (!row) return;
   selectRow(row.dataset.id);
@@ -566,5 +582,5 @@ $("btnReset").addEventListener("click", () => {
 /* ── 시작 ───────────────────────────────── */
 
 state.items = load();
-$("f-id").value = nextId();
+resetForm();
 renderAll();
