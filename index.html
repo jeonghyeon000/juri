@@ -52,6 +52,76 @@
           <input id="fileImport" type="file" accept="application/json,.json" hidden />
         </label>
       </div>
+
+      <form class="entry" id="entryForm" autocomplete="off">
+        <div class="form-head">
+          <h2>매물 등록</h2>
+          <p>번지가 있으면 건물 주소와 토지 주소가 자동으로 나뉩니다. 등록한 매물은 이 기기에 자동 저장됩니다.</p>
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="f-address">물건지 주소</label>
+          <input id="f-address" class="input" type="text" placeholder="예) 충북 음성군 금왕읍 본대리 317-25" />
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="input-label" for="f-sale">매매가</label>
+            <input id="f-sale" class="input" type="text" placeholder="예) 20억" />
+          </div>
+          <div class="field">
+            <label class="input-label" for="f-power">전기</label>
+            <input id="f-power" class="input" type="text" placeholder="예) 400kW" />
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label class="input-label" for="f-deposit">보증금</label>
+            <input id="f-deposit" class="input" type="text" placeholder="예) 8000만" />
+          </div>
+          <div class="field">
+            <label class="input-label" for="f-monthly">월세</label>
+            <input id="f-monthly" class="input" type="text" placeholder="예) 800만" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="input-suffix">
+            <label class="input-label" for="f-landArea" style="display:inline;margin:0;">대지 (평)</label>
+            <input id="f-landArea" class="input" type="text" inputmode="decimal" placeholder="예) 963" />
+          </div>
+          <label class="check"><input id="f-tax-chk" type="checkbox" /> 부가세 별도</label>
+        </div>
+
+        <div class="field">
+          <div class="input-suffix">
+            <label class="input-label" for="f-bldArea" style="display:inline;margin:0;">건축 (평)</label>
+            <input id="f-bldArea" class="input" type="text" inputmode="decimal" placeholder="예) 368" />
+          </div>
+          <label class="check"><input id="f-tax" type="text" class="input" size="1" placeholder="세금" /></label>
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="f-hoist">호이스트</label>
+          <input id="f-hoist" class="input" type="text" placeholder="예) 5톤 / 2.8톤" />
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="f-floor">층고</label>
+          <input id="f-floor" class="input" type="text" placeholder="예) 9m" />
+        </div>
+
+        <div class="field">
+          <label class="input-label" for="f-image">사진 (선택)</label>
+          <input id="f-image" type="file" accept="image/*" hidden />
+          <div class="thumb" id="f-thumb" hidden></div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn primary" type="submit">등록</button>
+        </div>
+      </form>
     </section>
 
     <!-- ── 리스트 ───────────────────────────── -->
