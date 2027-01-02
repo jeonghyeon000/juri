@@ -419,25 +419,22 @@ function areaBox(x,y,w,h,text,fill=null,radius=10){
 }
 function draw(){
   const d=values();
-  const pad = 18;
-  const innerPad = 14;
-  const top = 18;
-  const totalH = 1204;
-  const photoW = 640;
-  const gap = 10;
+  const W=1754, H_TOTAL=1240;
+  c.clearRect(0,0,W,H_TOTAL);
+  c.fillStyle='#ffffff'; c.fillRect(0,0,W,H_TOTAL);
 
-  c.fillStyle='#ffffff'; c.fillRect(0,0,1754,1240);
+  const pad=18, innerPad=14, gap=10;
+  const frameX=pad, frameY=pad, frameW=W-pad*2, frameH=H_TOTAL-pad*2;
 
-  // 외곽 둥근 프레임
-  roundPath(pad,top,1754-pad*2,totalH,22);
+  roundPath(frameX,frameY,frameW,frameH,22);
   c.strokeStyle=GREEN_DEEP; c.lineWidth=3; c.stroke();
 
-  // 좌측 사진 3분할
-  const pGap = 10;
-  const pH = (totalH - innerPad*2 - pGap*2) / 3;
-  const px = pad + innerPad;
+  const photoW=630;
+  const px=frameX+innerPad;
+  const pGap=10;
+  const pH=(frameH-innerPad*2-pGap*2)/3;
   [0,1,2].forEach(i=>{
-    const y = top + innerPad + i*(pH + pGap);
+    const y=frameY+innerPad+i*(pH+pGap);
     box(px,y,photoW,pH,'',28,INK,true,null,1.5,14);
     const img=imgs[i];
     if(img){
@@ -455,25 +452,24 @@ function draw(){
     }
   });
 
-  // 우측 전체 영역 (외곽 프레임 안쪽 경계 엄수)
-  const rx = px + photoW + gap;
-  const rightLimit = 1754 - pad - innerPad;
-  const rw = rightLimit - rx;
+  const rx=px+photoW+gap;
+  const rightLimit=frameX+frameW-innerPad;
+  const rw=rightLimit-rx;
 
-  const upperH = 852;
-  const H = upperH / 13;
+  const upperH=844;
+  const H=upperH/13;
 
-  const cLabelW = 108;
-  const cValW = 310;
-  const rLabelW = 124;
-  const rValW = Math.max(140, rw - cLabelW - cValW - gap*3);
-  const cValX = rx + cLabelW + gap;
-  const rLabelX = cValX + cValW + gap;
-  const rValX = rLabelX + rLabelW + gap;
+  const cLabelW=106;
+  const cValW=300;
+  const rLabelW=120;
+  const cValX=rx+cLabelW+gap;
+  const rLabelX=cValX+cValW+gap;
+  const rValX=rLabelX+rLabelW+gap;
+  const rValW=Math.max(120, rightLimit-rValX);
 
   const main=(row,span,name,text,color=INK,valFill=null)=>{
-    const y = top + innerPad + row*H;
-    const h = span*H - 5;
+    const y=frameY+innerPad+row*H;
+    const h=span*H-5;
     box(rx,y,cLabelW,h,name,26,GREEN_DEEP,true,GREEN_TINT,1.3,9);
     box(cValX,y,cValW,h,text,33,color,true,valFill,1.3,9);
   };
@@ -481,49 +477,38 @@ function draw(){
   main(3,2,'가격',d.price,PRICE_RED,YELLOW_SOFT);
   main(8,5,'건물',[d.building1,d.building2,d.building3].filter(Boolean).join('\n'));
   [['토지면적','land',BLUE_SOFT],['연면적','buildingTotal',null],['건축면적','buildArea',BLUE_SOFT]].forEach(([name,k,fill],i)=>{
-    const y = top + innerPad + (5+i)*H;
-    const h = H - 5;
+    const y=frameY+innerPad+(5+i)*H;
+    const h=H-5;
     box(rx,y,cLabelW,h,name,22,GREEN_DEEP,true,GREEN_TINT,1.3,9);
     areaBox(cValX,y,cValW,h,d[k],fill,9);
   });
 
-  // 우측 12항목 (방향 제외)
-  const rightOrder = [
-    ['zone','용도지역'],
-    ['landCategory','지목'],
-    ['structure','주구조'],
-    ['floors','총층수'],
-    ['completion','사용승인'],
-    ['height','층고(m)'],
-    ['power','전기(kW)'],
-    ['hoist','호이스트'],
-    ['facility','내부설비'],
-    ['water','용수'],
-    ['parking','주차'],
-    ['moveIn','입주시기']
+  const rightOrder=[
+    ['zone','용도지역'],['landCategory','지목'],['structure','주구조'],['floors','총층수'],
+    ['completion','사용승인'],['height','층고(m)'],['power','전기(kW)'],['hoist','호이스트'],
+    ['facility','내부설비'],['water','용수'],['parking','주차'],['moveIn','입주시기']
   ];
-  const rightBlue = new Set(['completion','height']);
-  const rowStep = upperH / 12;
+  const rightBlue=new Set(['completion','height']);
+  const rowStep=upperH/12;
   rightOrder.forEach(([k,name],i)=>{
-    const y = top + innerPad + i*rowStep;
-    const h = rowStep - 5;
-    const val = k==='moveIn' ? (d.moveIn || d.movein || '') : d[k];
+    const y=frameY+innerPad+i*rowStep;
+    const h=rowStep-5;
+    const val=k==='moveIn'?(d.moveIn||d.movein||''):d[k];
     box(rLabelX,y,rLabelW,h,name,22,GREEN_DEEP,true,GREEN_TINT,1.25,8);
     box(rValX,y,rValW,h,val,25,INK,true,rightBlue.has(k)?BLUE_SOFT:null,1.25,8);
   });
 
-  // 하단 특징 및 장점 + 우측 중개사 정보
-  const botY = top + innerPad + upperH + gap;
-  const botH = (top + totalH - innerPad) - botY;
-  const titleH = 42;
-  const officeW = 290;
-  const featW = rw - officeW - gap;
+  const botY=frameY+innerPad+upperH+gap;
+  const botH=(frameY+frameH-innerPad)-botY;
+  const titleH=42;
+  const officeW=280;
+  const featW=Math.max(200, rw-officeW-gap);
 
   box(rx,botY,featW,titleH,'특징 및 장점',25,GREEN_DEEP,true,GREEN_TINT,1.3,9);
   box(rx,botY+titleH+5,featW,botH-titleH-5,d.features,29,INK,false,null,1.3,9);
 
-  const parts = OFFICE.split(/\s{2,}/);
-  const officeText = parts.length > 1 ? `${parts[0]}\n${parts.slice(1).join(' ')}` : OFFICE;
+  const parts=OFFICE.split(/\s{2,}/);
+  const officeText=parts.length>1?`${parts[0]}\n${parts.slice(1).join(' ')}`:OFFICE;
   box(rx+featW+gap,botY,officeW,botH,officeText,29,GREEN_DEEP,true,GREEN_TINT,1.8,12);
 }
 
