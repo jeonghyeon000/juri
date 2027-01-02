@@ -85,10 +85,9 @@ const $ = id => document.getElementById(id);
 const F = [['address','위치'],['price','가격'],['land','토지면적'],['buildingTotal','연면적'],['buildArea','건축면적'],['building','건물'],['height','층고(m)'],['power','전기(kW)'],['moveIn','입주'],['completion','사용승인'],['zone','용도지역'],['landCategory','지목'],['structure','주구조'],['floors','총층수'],['parking','주차'],['water','용수'],['facility','내부설비'],['hoist','호이스트'],['features','특징 및 장점']];
 const SCALE_FIELDS = [['price','가격'],['building','건물'],['features','특징 및 장점']];
 let records = [], current = null, photos = ['','',''], imgs = [], db;
-let styleOverrides = {}; // { price?: { scale: number }, building?: { scale: number }, features?: { scale: number } }
+let styleOverrides = {};
 let syncing = false, pendingSync = false;
 
-/* 저장소: IndexedDB(로컬 캐시) + Cloudflare KV(자동 동기화) */
 const req = r => new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const saveLocal = () => req(db.transaction('s','readwrite').objectStore('s').put(records,'list'));
 
@@ -157,7 +156,6 @@ window.addEventListener('online', ()=>{
   else pullRemote();
 });
 
-/* 카카오 */
 function loadScript(src,done){const s=document.createElement('script');s.src=src;s.onload=done;document.head.append(s)}
 let geocoder;
 if(KAKAO_KEY){
@@ -178,7 +176,6 @@ function navi(r){
   }else location.href = 'https://map.kakao.com/link/search/'+encodeURIComponent(r.address);
 }
 
-/* 목록 */
 function drawList(){
   const q=$('search').value.trim(), d=$('deal').value, min=+$('minLand').value||0, k=$('keyword').value.trim();
   const arr = records.filter(r=>(!q||[r.address,r.price,r.no].join(' ').includes(q))
@@ -209,7 +206,6 @@ async function remove_(r){
 }
 ['search','deal','minLand','keyword'].forEach(id=>$(id).oninput=drawList);
 
-/* 네이버 지도 */
 let nmap, pins=[], info, naverReady;
 const searchLink = r => 'https://map.naver.com/p/search/'+encodeURIComponent(r.address);
 function loadNaver(){
@@ -270,7 +266,6 @@ async function showMap(){
 $('mapBtn').onclick=showMap;
 $('mapBack').onclick=()=>{ $('mapView').classList.add('hidden'); $('listView').classList.remove('hidden'); };
 
-/* 면적: 입력은 ㎡ 숫자만, 표시·저장은 ㎡와 평을 함께 표기 */
 const AREA = ['land','buildingTotal','buildArea'];
 function areaText(value){
   const raw = String(value ?? '').trim();
@@ -307,7 +302,6 @@ function applyUnit(k){
   draw();
 }
 
-/* 건축물대장 불러오기: 빈 칸만 채움 */
 function fillLedger(items){
   const sum = k => Math.round(items.reduce((t,x)=>t+(+x[k]||0),0)*100)/100;
   const first = k => items.map(x=>String(x[k]??'').trim()).find(v=>v && v!=='0') || '';
@@ -361,13 +355,12 @@ async function loadLedger(btn){
   finally{ btn.disabled=false; btn.textContent='📋 건축물대장 불러오기'; }
 }
 
-/* 매물장 표 아래 글씨 크기 조절 (가격, 건물, 특징 및 장점) */
 function normalizeOverrides(raw){
   const next = {};
   SCALE_FIELDS.forEach(([k])=>{
     const s = Number(raw?.[k]?.scale);
     if(Number.isFinite(s) && s !== 1){
-      next[k] = { scale: Math.max(0.7, Math.min(1.5, Math.round(s * 10) / 10)) };
+      next[k] = { scale: Math.max(0.7, Math.min(1.3, Math.round(s * 10) / 10)) };
     }
   });
   return next;
@@ -388,14 +381,13 @@ function renderScaleBar(){
 }
 function stepScale(k, delta){
   const cur = styleOverrides[k]?.scale ?? 1;
-  const next = Math.max(0.7, Math.min(1.5, Math.round((cur + delta) * 10) / 10));
+  const next = Math.max(0.7, Math.min(1.3, Math.round((cur + delta) * 10) / 10));
   if(next === 1) delete styleOverrides[k];
   else styleOverrides[k] = { scale: next };
   renderScaleBar();
   draw();
 }
 
-/* 입력 */
 const values = () => Object.fromEntries(F.map(([k])=>[k, AREA.includes(k) ? areaText($('f_'+k).value) : $('f_'+k).value.trim()]));
 F.forEach(([k,name])=>{
   const l=document.createElement('label'); l.textContent=name;
@@ -465,7 +457,6 @@ $('save').onclick = async () => {
   catch(e){ alert('저장하지 못했습니다. 휴대폰 저장 공간을 확인해 주세요.'); }
 };
 
-/* 매물장: 진한 그린 + 둥근 모서리 + 사진 확대 + 토너 절약형 */
 const c = $('sheet').getContext('2d');
 const GREEN_DEEP = '#0d3b22';
 const GREEN_LINE = '#4d7660';
@@ -492,6 +483,19 @@ function roundPath(x,y,w,h,r=14){
   }
   c.closePath();
 }
+function wrapLines(text, maxW, fontSize){
+  c.font=`700 ${fontSize}px "Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  const lines = [];
+  text.split('\n').forEach(p=>{
+    let line='';
+    for(const ch of p){
+      if(line && c.measureText(line+ch).width>maxW){ lines.push(line); line=ch; }
+      else line+=ch;
+    }
+    lines.push(line);
+  });
+  return lines;
+}
 function box(x,y,w,h,text='',size=30,color=INK,center=true,fill=null,lineWidth=1.4,radius=10){
   if(fill){
     roundPath(x,y,w,h,radius);
@@ -500,19 +504,37 @@ function box(x,y,w,h,text='',size=30,color=INK,center=true,fill=null,lineWidth=1
   roundPath(x,y,w,h,radius);
   c.strokeStyle=GREEN_LINE; c.lineWidth=lineWidth; c.stroke();
   if(!text) return;
-  let lines;
-  for(;;size--){
-    c.font=`700 ${size}px "Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
-    lines=[];
-    text.split('\n').forEach(p=>{
-      let line='';
-      for(const ch of p){ if(line && c.measureText(line+ch).width>w-20){lines.push(line);line=ch} else line+=ch; }
-      lines.push(line);
-    });
-    if(lines.length*size*1.22<=h-8 || size<=11) break;
+
+  const innerW = Math.max(20, w - 24);
+  const innerH = Math.max(14, h - 12);
+  let curSize = size;
+  let lines = wrapLines(text, innerW, curSize);
+
+  for(; curSize > 11; curSize--){
+    lines = wrapLines(text, innerW, curSize);
+    if(lines.length * curSize * 1.18 <= innerH) break;
   }
-  c.fillStyle=color; c.textBaseline='middle'; c.textAlign=center?'center':'left';
-  lines.forEach((l,i)=>c.fillText(l,center?x+w/2:x+14,y+h/2+(i-(lines.length-1)/2)*size*1.22));
+
+  const lineH = curSize * 1.18;
+  const maxLines = Math.max(1, Math.floor(innerH / lineH));
+  if(lines.length > maxLines){
+    lines = lines.slice(0, maxLines);
+    const last = lines[maxLines - 1];
+    lines[maxLines - 1] = last.length > 1 ? last.slice(0, -1) + '…' : '…';
+  }
+
+  c.save();
+  roundPath(x + 4, y + 4, Math.max(0, w - 8), Math.max(0, h - 8), Math.max(0, radius - 2));
+  c.clip();
+  c.fillStyle=color;
+  c.font=`700 ${curSize}px "Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+  c.textBaseline='middle';
+  c.textAlign=center?'center':'left';
+  const startY = center
+    ? y + h/2 - ((lines.length - 1) * lineH) / 2
+    : y + 10 + lineH / 2;
+  lines.forEach((l,i)=>c.fillText(l, center ? x + w/2 : x + 12, startY + i * lineH));
+  c.restore();
 }
 function areaBox(x,y,w,h,text,fill=null,radius=10,key=null){
   const baseSize = 36;
@@ -626,7 +648,6 @@ function draw(){
   box(rx+featW+gap,botY,officeW,botH,officeText,29,GREEN_DEEP,true,GREEN_TINT,1.8,12);
 }
 
-/* 카톡 전송: 휴대폰 공유창에서 카카오톡 선택 */
 $('send').onclick = async () => {
   draw();
   const bin=atob($('sheet').toDataURL('image/jpeg',.92).split(',')[1]);
@@ -650,7 +671,6 @@ function preview(reason){
   document.body.append(wrap);
 }
 
-/* 항목별 음성 입력 */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null, recBtn=null;
 function stopMic(){
@@ -676,7 +696,6 @@ function listen(k,btn){
   rec.onend=()=>{ stopMic(); if(AREA.includes(k)){ applyUnit(k); } };
   try{ rec.start(); btn.classList.add('on'); btn.textContent='■'; }catch(e){ stopMic(); }
 }
-/* 백업 내보내기 / 가져오기 */
 function exportBackup(){
   const payload = {
     format: 'juri-factory-backup',
@@ -728,7 +747,6 @@ $('exportBtn').onclick=exportBackup;
 $('importBtn').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=e=>importBackup(e.target.files?.[0]);
 
-/* 비밀번호 화면 */
 async function hash(t){
   const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
   return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
