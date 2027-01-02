@@ -70,27 +70,87 @@ const KAKAO_KEY = '';
 /* ▼ 네이버 지도: 네이버 클라우드 Maps의 Client ID를 따옴표 안에 넣으세요 (Secret은 넣지 마세요) */
 const NAVER_ID = '7yy2nsc14i';
 /* ▼ 비밀번호 잠금: 주소 끝에 #setup 을 붙여 접속하면 여기에 넣을 값이 만들어집니다 */
-/* ▼ 건축물대장: Cloudflare Workers 주소를 넣으세요 */
-const LEDGER_URL = 'https://juri.jeonghyen000.workers.dev/';
+/* ▼ 건축물대장·자동동기화: Cloudflare Workers 주소를 넣으세요 */
+const LEDGER_URL = 'https://juri.jeonghyen000.workers.dev';
+const SYNC_URL = LEDGER_URL.replace(/\/$/, '') + '/api/records';
+const SYNC_KEY = '';
 const PW_HASH = 'a1b303260ecc35380b85db0e774fed5d6a016a189c72fa698d89128c5c16f1d3';
 const OFFICE = '주리공인중개사사무소  010-5874-5802';
 const $ = id => document.getElementById(id);
 const F = [['address','위치'],['price','가격'],['land','토지면적'],['buildingTotal','연면적'],['buildArea','건축면적'],['building','건물'],['height','층고(m)'],['power','전기(kW)'],['moveIn','입주'],['completion','사용승인'],['zone','용도지역'],['landCategory','지목'],['structure','주구조'],['floors','총층수'],['parking','주차'],['water','용수'],['facility','내부설비'],['hoist','호이스트'],['features','특징 및 장점']];
 let records = [], current = null, photos = ['','',''], imgs = [], db;
 let styleOverrides = {}; // { [key]: { scale?: number, color?: string } }
+let syncing = false, pendingSync = false;
 
-/* 저장소: 사진 용량 때문에 IndexedDB 사용 */
+/* 저장소: IndexedDB(로컬 캐시) + Cloudflare KV(자동 동기화) */
 const req = r => new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const persist = () => req(db.transaction('s','readwrite').objectStore('s').put(records,'list'));
+const saveLocal = () => req(db.transaction('s','readwrite').objectStore('s').put(records,'list'));
+
+async function pullRemote(){
+  if(!SYNC_URL || syncing) return;
+  syncing = true;
+  try{
+    const headers = SYNC_KEY ? { 'X-Sync-Key': SYNC_KEY } : {};
+    const res = await fetch(SYNC_URL, { headers, cache: 'no-store' });
+    if(!res.ok) return;
+    const remote = await res.json();
+    if(!Array.isArray(remote)) return;
+    if(remote.length === 0 && records.length > 0 && !pendingSync){
+      await pushRemote();
+      return;
+    }
+    records = remote;
+    if(db) await saveLocal();
+    drawList();
+  }catch(e){
+    // 오프라인/일시 오류 시 로컬 데이터 유지
+  }finally{
+    syncing = false;
+  }
+}
+
+async function pushRemote(){
+  if(!SYNC_URL) return;
+  if(syncing){ pendingSync = true; return; }
+  syncing = true;
+  try{
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(SYNC_KEY ? { 'X-Sync-Key': SYNC_KEY } : {})
+    };
+    const res = await fetch(SYNC_URL, { method: 'PUT', headers, body: JSON.stringify(records) });
+    if(!res.ok) pendingSync = true;
+  }catch(e){
+    pendingSync = true;
+  }finally{
+    syncing = false;
+    if(pendingSync){ pendingSync = false; pushRemote(); }
+  }
+}
+
+const persist = async () => {
+  if(db) await saveLocal();
+  await pushRemote();
+};
+
 async function load(){
   try{
     const o = indexedDB.open('factory',1); o.onupgradeneeded = () => o.result.createObjectStore('s');
     db = await req(o);
     records = await req(db.transaction('s').objectStore('s').get('list'));
-    if(!records){ records = JSON.parse(localStorage.getItem('factoryListingsV2')||'[]'); await persist(); }
+    if(!records){ records = JSON.parse(localStorage.getItem('factoryListingsV2')||'[]'); if(db) await saveLocal(); }
   }catch(e){ records = records||[]; alert('저장소를 열 수 없습니다. 일반 모드 브라우저에서 열어 주세요.'); }
   drawList();
+  await pullRemote();
 }
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible') pullRemote();
+});
+window.addEventListener('online', ()=>{
+  if(pendingSync) pushRemote();
+  else pullRemote();
+});
 
 /* 카카오 */
 function loadScript(src,done){const s=document.createElement('script');s.src=src;s.onload=done;document.head.append(s)}
@@ -284,7 +344,7 @@ async function loadLedger(btn){
   const id=current; let step='준비'; btn.disabled=true; btn.textContent='불러오는 중…'; say('조회 중입니다…');
   try{
     step='서버 연결';
-    const res=await request(LEDGER_URL+'?address='+encodeURIComponent(address));
+    const res=await request(LEDGER_URL.replace(/\/$/,'')+'?address='+encodeURIComponent(address));
     step='응답 읽기';
     const j=JSON.parse(res.text);
     step='칸 채우기';
@@ -351,7 +411,7 @@ F.forEach(([k,name])=>{
   }
   const line=document.createElement('div'); line.className='line';
   const smaller=document.createElement('button'); smaller.type='button'; smaller.textContent='A-'; smaller.title='글씨 작게'; smaller.onclick=()=>stepScale(k,-0.1);
-  const bigger=document.createElement('button'); bigger.type='button'; bigger.textContent='A+'; bigger.title='글씨 크게'; bigger.onclick=()=>stepScale(k,0.1);
+  const bigger=document.createElement('button'); bigger.type='button'; bigger.textContent='A+'; smaller.title='글씨 크게'; bigger.onclick=()=>stepScale(k,0.1);
   const colorBtn=document.createElement('button'); colorBtn.type='button'; colorBtn.textContent='🎨'; colorBtn.title='글씨 색'; colorBtn.dataset.colorBtn='1'; colorBtn.onclick=e=>{ e.stopPropagation(); openColorPop(k,colorBtn); };
   const mic=document.createElement('button'); mic.type='button'; mic.textContent='🎙';
   mic.setAttribute('aria-label',name+' 음성 입력');
