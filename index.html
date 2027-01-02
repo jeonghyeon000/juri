@@ -360,6 +360,8 @@ const c = $('sheet').getContext('2d');
 const GREEN_DARK = '#14532d';
 const GREEN_LINE = '#84a694';
 const GREEN_TINT = '#f1f7f3';
+const YELLOW_SOFT = '#fffbe6';
+const BLUE_SOFT = '#eef6ff';
 const INK = '#16211a';
 
 function box(x,y,w,h,text='',size=30,color=INK,center=true,fill=null,lineWidth=1.35){
@@ -380,10 +382,10 @@ function box(x,y,w,h,text='',size=30,color=INK,center=true,fill=null,lineWidth=1
   c.fillStyle=color; c.textBaseline='middle'; c.textAlign=center?'center':'left';
   lines.forEach((l,i)=>c.fillText(l,center?x+w/2:x+16,y+h/2+(i-(lines.length-1)/2)*size*1.25));
 }
-function areaBox(x,y,w,h,text){
+function areaBox(x,y,w,h,text,fill=null){
   const m = text.match(/^(.*㎡)\s*(\(.*평\))$/);
-  if(!m) return box(x,y,w,h,text,34);
-  box(x,y,w,h);
+  if(!m) return box(x,y,w,h,text,34,INK,true,fill);
+  box(x,y,w,h,'',34,INK,true,fill);
   const font = n => `700 ${n}px "Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
   let size = 36, a, b;
   for(;;size--){
@@ -404,7 +406,7 @@ function draw(){
   c.strokeStyle=GREEN_DARK; c.lineWidth=2.5;
   c.strokeRect(26,26,1702,1188);
 
-  // 좌측 사진 3분할 (여백과 라벨 배지 최소화)
+  // 좌측 사진 3분할
   [0,1,2].forEach(i=>{
     const y=30+i*1180/3, h=1180/3, img=imgs[i];
     box(30,y,590,h,'',30,INK,true,null,1.35);
@@ -420,29 +422,33 @@ function draw(){
   });
 
   // 중앙 핵심 정보
-  const main=(row,span,name,text,color=INK)=>{
+  const main=(row,span,name,text,color=INK,valFill=null)=>{
     box(620,30+row*H,130,span*H,name,30,GREEN_DARK,true,GREEN_TINT,1.35);
-    box(750,30+row*H,422,span*H,text,36,color,true,null,1.35);
+    box(750,30+row*H,422,span*H,text,36,color,true,valFill,1.35);
   };
   main(0,3,'위치',d.address);
-  main(3,2,'가격',d.price,'#b42318');
+  main(3,2,'가격',d.price,INK,YELLOW_SOFT);
   main(8,5,'건물',[d.building1,d.building2,d.building3].filter(Boolean).join('\n'));
-  [['토지면적','land'],['연면적','buildingTotal'],['건축면적','buildArea']].forEach(([name,k],i)=>{
+  [['토지면적','land',BLUE_SOFT],['연면적','buildingTotal',null],['건축면적','buildArea',BLUE_SOFT]].forEach(([name,k,fill],i)=>{
     box(620,30+(5+i)*H,130,H,name,25,GREEN_DARK,true,GREEN_TINT,1.35);
-    areaBox(750,30+(5+i)*H,422,H,d[k]);
+    areaBox(750,30+(5+i)*H,422,H,d[k],fill);
   });
 
   // 우측 상세 항목
+  const blueKeys = new Set(['height','completion']);
   F.slice(8,21).forEach(([k,name],i)=>{
     const h=H;
     box(1172,30+i*h,160,h,name,26,GREEN_DARK,true,GREEN_TINT,1.35);
-    box(1332,30+i*h,392,h,d[k],30,INK,true,null,1.35);
+    box(1332,30+i*h,392,h,d[k],30,INK,true,blueKeys.has(k)?BLUE_SOFT:null,1.35);
   });
 
-  // 하단 특징 및 장점 + 중개사 푸터
-  box(620,860,1104,50,'특징 및 장점',28,GREEN_DARK,true,GREEN_TINT,1.35);
-  box(620,910,1104,230,d.features,30,INK,false,null,1.35);
-  box(620,1140,1104,70,OFFICE,34,GREEN_DARK,true,GREEN_TINT,1.6);
+  // 하단 특징 및 장점(하단 끝까지 확장) + 우측 중개사 정보 세로 배치
+  box(620,860,740,50,'특징 및 장점',28,GREEN_DARK,true,GREEN_TINT,1.35);
+  box(620,910,740,300,d.features,30,INK,false,null,1.35);
+
+  const parts = OFFICE.split(/\s{2,}/);
+  const officeText = parts.length > 1 ? `${parts[0]}\n${parts.slice(1).join(' ')}` : OFFICE;
+  box(1360,860,364,350,officeText,32,GREEN_DARK,true,GREEN_TINT,1.6);
 }
 
 /* 카톡 전송: 휴대폰 공유창에서 카카오톡 선택 */
